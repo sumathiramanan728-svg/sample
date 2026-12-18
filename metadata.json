@@ -1,0 +1,6 @@
+{
+  "name": "Strata RAG",
+  "description": "Full-stack Retrieval-Augmented Generation workbench with Gemini embeddings, vector similarity search, and grounded streaming citations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

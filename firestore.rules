@@ -1,0 +1,340 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'sumathiramanan728@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'name', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.role in ['admin', 'manager'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPgProperty(data) {
+      return data.keys().hasAll([
+          'name', 'city', 'address', 'genderPolicy', 'description',
+          'amenities', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'city', 'address', 'genderPolicy', 'description',
+          'amenities', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
+        data.address is string && data.address.size() >= 5 && data.address.size() <= 300 &&
+        data.genderPolicy in ['boys', 'girls', 'coed'] &&
+        data.description is string && data.description.size() <= 800 &&
+        data.amenities is list && data.amenities.size() <= 12 &&
+        (data.amenities.size() == 0 || (data.amenities[0] is string && data.amenities[0].size() <= 40)) &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPgRoom(data) {
+      return data.keys().hasAll([
+          'pgId', 'pgName', 'roomNumber', 'floor', 'sharingType',
+          'totalBeds', 'occupiedBeds', 'monthlyRent', 'securityDeposit',
+          'hasAc', 'hasAttachedBath', 'status', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'pgId', 'pgName', 'roomNumber', 'floor', 'sharingType',
+          'totalBeds', 'occupiedBeds', 'monthlyRent', 'securityDeposit',
+          'hasAc', 'hasAttachedBath', 'status', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.pgId) &&
+        data.pgName is string && data.pgName.size() >= 2 && data.pgName.size() <= 120 &&
+        data.roomNumber is string && data.roomNumber.size() >= 1 && data.roomNumber.size() <= 32 &&
+        data.floor is string && data.floor.size() >= 1 && data.floor.size() <= 32 &&
+        data.sharingType in ['single', 'double', 'triple', 'quad'] &&
+        data.totalBeds is int && data.totalBeds >= 1 && data.totalBeds <= 20 &&
+        data.occupiedBeds is int && data.occupiedBeds >= 0 && data.occupiedBeds <= data.totalBeds &&
+        data.monthlyRent is number && data.monthlyRent >= 0 && data.monthlyRent <= 500000 &&
+        data.securityDeposit is number && data.securityDeposit >= 0 && data.securityDeposit <= 1000000 &&
+        data.hasAc is bool &&
+        data.hasAttachedBath is bool &&
+        data.status in ['available', 'full', 'maintenance'] &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPgBooking(data) {
+      return data.keys().hasAll([
+          'pgId', 'pgName', 'roomId', 'roomNumber', 'monthlyRent', 'securityDeposit',
+          'guestUid', 'guestName', 'guestEmail', 'guestPhone', 'emergencyContact',
+          'idProofType', 'idProofNumber', 'occupation', 'moveInDate', 'notes',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'pgId', 'pgName', 'roomId', 'roomNumber', 'monthlyRent', 'securityDeposit',
+          'guestUid', 'guestName', 'guestEmail', 'guestPhone', 'emergencyContact',
+          'idProofType', 'idProofNumber', 'occupation', 'moveInDate', 'notes',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.pgId) &&
+        data.pgName is string && data.pgName.size() >= 2 && data.pgName.size() <= 120 &&
+        isValidId(data.roomId) &&
+        data.roomNumber is string && data.roomNumber.size() >= 1 && data.roomNumber.size() <= 32 &&
+        data.monthlyRent is number && data.monthlyRent >= 0 && data.monthlyRent <= 500000 &&
+        data.securityDeposit is number && data.securityDeposit >= 0 && data.securityDeposit <= 1000000 &&
+        isValidId(data.guestUid) &&
+        data.guestName is string && data.guestName.size() >= 2 && data.guestName.size() <= 120 &&
+        data.guestEmail is string && data.guestEmail.size() >= 3 && data.guestEmail.size() <= 160 &&
+        data.guestPhone is string && data.guestPhone.size() >= 7 && data.guestPhone.size() <= 24 &&
+        data.emergencyContact is string && data.emergencyContact.size() >= 7 && data.emergencyContact.size() <= 80 &&
+        data.idProofType in ['Aadhaar', 'Passport', 'Driving License', 'PAN'] &&
+        data.idProofNumber is string && data.idProofNumber.size() >= 4 && data.idProofNumber.size() <= 40 &&
+        data.occupation is string && data.occupation.size() >= 2 && data.occupation.size() <= 120 &&
+        data.moveInDate is string && data.moveInDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.status in ['pending', 'approved', 'checked_in', 'checked_out', 'rejected', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPgResident(data) {
+      return data.keys().hasAll([
+          'pgId', 'pgName', 'roomId', 'roomNumber', 'bedLabel', 'bookingId', 'guestUid',
+          'fullName', 'email', 'phone', 'emergencyContact', 'idProofType', 'idProofNumber',
+          'occupation', 'moveInDate', 'moveOutDate', 'monthlyRent', 'securityDeposit',
+          'depositPaid', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'pgId', 'pgName', 'roomId', 'roomNumber', 'bedLabel', 'bookingId', 'guestUid',
+          'fullName', 'email', 'phone', 'emergencyContact', 'idProofType', 'idProofNumber',
+          'occupation', 'moveInDate', 'moveOutDate', 'monthlyRent', 'securityDeposit',
+          'depositPaid', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.pgId) &&
+        data.pgName is string && data.pgName.size() >= 2 && data.pgName.size() <= 120 &&
+        isValidId(data.roomId) &&
+        data.roomNumber is string && data.roomNumber.size() >= 1 && data.roomNumber.size() <= 32 &&
+        data.bedLabel is string && data.bedLabel.size() >= 1 && data.bedLabel.size() <= 24 &&
+        data.bookingId is string && data.bookingId.size() <= 128 &&
+        data.guestUid is string && data.guestUid.size() <= 128 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 24 &&
+        data.emergencyContact is string && data.emergencyContact.size() >= 7 && data.emergencyContact.size() <= 80 &&
+        data.idProofType in ['Aadhaar', 'Passport', 'Driving License', 'PAN'] &&
+        data.idProofNumber is string && data.idProofNumber.size() >= 4 && data.idProofNumber.size() <= 40 &&
+        data.occupation is string && data.occupation.size() >= 2 && data.occupation.size() <= 120 &&
+        data.moveInDate is string && data.moveInDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.moveOutDate is string && data.moveOutDate.size() <= 20 &&
+        data.monthlyRent is number && data.monthlyRent >= 0 && data.monthlyRent <= 500000 &&
+        data.securityDeposit is number && data.securityDeposit >= 0 && data.securityDeposit <= 1000000 &&
+        data.depositPaid is bool &&
+        data.status in ['active', 'notice', 'vacated'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRentInvoice(data) {
+      return data.keys().hasAll([
+          'billingMonth', 'residentId', 'guestUid', 'residentName', 'residentPhone',
+          'pgId', 'pgName', 'roomId', 'roomNumber', 'baseRent', 'extraCharges',
+          'totalDue', 'amountPaid', 'status', 'paymentMethod', 'transactionRef',
+          'dueDate', 'paidAt', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'billingMonth', 'residentId', 'guestUid', 'residentName', 'residentPhone',
+          'pgId', 'pgName', 'roomId', 'roomNumber', 'baseRent', 'extraCharges',
+          'totalDue', 'amountPaid', 'status', 'paymentMethod', 'transactionRef',
+          'dueDate', 'paidAt', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.billingMonth is string && data.billingMonth.matches('^\\d{4}-\\d{2}$') &&
+        isValidId(data.residentId) &&
+        data.guestUid is string && data.guestUid.size() <= 128 &&
+        data.residentName is string && data.residentName.size() >= 2 && data.residentName.size() <= 120 &&
+        data.residentPhone is string && data.residentPhone.size() >= 7 && data.residentPhone.size() <= 24 &&
+        isValidId(data.pgId) &&
+        data.pgName is string && data.pgName.size() >= 2 && data.pgName.size() <= 120 &&
+        isValidId(data.roomId) &&
+        data.roomNumber is string && data.roomNumber.size() >= 1 && data.roomNumber.size() <= 32 &&
+        data.baseRent is number && data.baseRent >= 0 && data.baseRent <= 500000 &&
+        data.extraCharges is number && data.extraCharges >= 0 && data.extraCharges <= 200000 &&
+        data.totalDue is number && data.totalDue >= data.baseRent && data.totalDue <= 700000 &&
+        data.amountPaid is number && data.amountPaid >= 0 && data.amountPaid <= data.totalDue &&
+        data.status in ['unpaid', 'partial', 'paid'] &&
+        data.paymentMethod in ['none', 'upi', 'cash', 'bank_transfer', 'card'] &&
+        data.transactionRef is string && data.transactionRef.size() <= 80 &&
+        data.dueDate is string && data.dueDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.paidAt is string && data.paidAt.size() <= 40 &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Connection check path
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Trusted Admin & Manager registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerifiedUser() && uid == request.auth.uid));
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming()) &&
+        incoming().uid == uid && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'email']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // Public PG Catalog (non-PII)
+    match /pgProperties/{pgId} {
+      allow get: if isValidId(pgId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(pgId) && isValidPgProperty(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(pgId) && isValidPgProperty(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'city', 'address', 'genderPolicy', 'description', 'amenities', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(pgId);
+    }
+
+    // Public PG Rooms (non-PII)
+    match /rooms/{roomId} {
+      allow get: if isValidId(roomId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(roomId) && isValidPgRoom(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/pgProperties/$(incoming().pgId));
+      allow update: if isAdmin() && isValidId(roomId) && isValidPgRoom(incoming()) &&
+        incoming().pgId == existing().pgId &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'pgName', 'roomNumber', 'floor', 'sharingType', 'totalBeds',
+          'occupiedBeds', 'monthlyRent', 'securityDeposit', 'hasAc',
+          'hasAttachedBath', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(roomId);
+    }
+
+    // Guest Bookings (Contains PII: strictly owner or admin)
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (
+        isAdmin() || (isVerifiedUser() && existing().guestUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.guestUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(bookingId) && isValidPgBooking(incoming()) &&
+        incoming().guestUid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/pgProperties/$(incoming().pgId)) &&
+        exists(/databases/$(database)/documents/rooms/$(incoming().roomId));
+      allow update: if isVerifiedUser() && isValidId(bookingId) && isValidPgBooking(incoming()) &&
+        incoming().guestUid == existing().guestUid &&
+        incoming().pgId == existing().pgId &&
+        incoming().roomId == existing().roomId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'notes', 'moveInDate', 'updatedAt'
+          ])) ||
+          (existing().guestUid == request.auth.uid &&
+            existing().status == 'pending' &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    // PG Residents (Contains PII: strictly matching guestUid or admin)
+    match /residents/{residentId} {
+      allow get: if isValidId(residentId) && (
+        isAdmin() || (isVerifiedUser() && existing().guestUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.guestUid == request.auth.uid);
+      allow create: if isAdmin() && isValidId(residentId) && isValidPgResident(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/pgProperties/$(incoming().pgId)) &&
+        exists(/databases/$(database)/documents/rooms/$(incoming().roomId));
+      allow update: if isAdmin() && isValidId(residentId) && isValidPgResident(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/pgProperties/$(incoming().pgId)) &&
+        exists(/databases/$(database)/documents/rooms/$(incoming().roomId)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'pgId', 'pgName', 'roomId', 'roomNumber', 'bedLabel', 'fullName',
+          'email', 'phone', 'emergencyContact', 'idProofType', 'idProofNumber',
+          'occupation', 'moveInDate', 'moveOutDate', 'monthlyRent',
+          'securityDeposit', 'depositPaid', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(residentId);
+    }
+
+    // Month-wise Rent Invoices (Contains PII & financial data: strictly matching guestUid or admin)
+    match /rentInvoices/{invoiceId} {
+      allow get: if isValidId(invoiceId) && (
+        isAdmin() || (isVerifiedUser() && existing().guestUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.guestUid == request.auth.uid);
+      allow create: if isAdmin() && isValidId(invoiceId) && isValidRentInvoice(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/residents/$(incoming().residentId));
+      allow update: if isAdmin() && isValidId(invoiceId) && isValidRentInvoice(incoming()) &&
+        incoming().residentId == existing().residentId &&
+        incoming().billingMonth == existing().billingMonth &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'baseRent', 'extraCharges', 'totalDue', 'amountPaid', 'status',
+          'paymentMethod', 'transactionRef', 'dueDate', 'paidAt', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(invoiceId);
+    }
+  }
+}

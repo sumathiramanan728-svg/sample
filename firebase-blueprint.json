@@ -1,0 +1,250 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted PG administrator or manager account authorized to manage properties, residents, bookings, and monthly rent.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "manager"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "role", "createdAt"]
+    },
+    "PgProperty": {
+      "title": "PgProperty",
+      "description": "Paying Guest building/property listing with address, policy, and amenities.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "genderPolicy": { "type": "string", "enum": ["boys", "girls", "coed"] },
+        "description": { "type": "string", "minLength": 0, "maxLength": 800 },
+        "amenities": { "type": "array", "description": "Up to 12 property amenities" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "city", "address", "genderPolicy", "description", "amenities", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "PgRoom": {
+      "title": "PgRoom",
+      "description": "Individual room inside a PG property with bed capacity, sharing type, monthly rent, and security deposit.",
+      "type": "object",
+      "properties": {
+        "pgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pgName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "floor": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "sharingType": { "type": "string", "enum": ["single", "double", "triple", "quad"] },
+        "totalBeds": { "type": "integer" },
+        "occupiedBeds": { "type": "integer" },
+        "monthlyRent": { "type": "number" },
+        "securityDeposit": { "type": "number" },
+        "hasAc": { "type": "boolean" },
+        "hasAttachedBath": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["available", "full", "maintenance"] },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "pgId",
+        "pgName",
+        "roomNumber",
+        "floor",
+        "sharingType",
+        "totalBeds",
+        "occupiedBeds",
+        "monthlyRent",
+        "securityDeposit",
+        "hasAc",
+        "hasAttachedBath",
+        "status",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PgBooking": {
+      "title": "PgBooking",
+      "description": "Guest room booking request containing personal details and preferred move-in date.",
+      "type": "object",
+      "properties": {
+        "pgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pgName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "monthlyRent": { "type": "number" },
+        "securityDeposit": { "type": "number" },
+        "guestUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "guestName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "guestEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "guestPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "emergencyContact": { "type": "string", "minLength": 7, "maxLength": 80 },
+        "idProofType": { "type": "string", "enum": ["Aadhaar", "Passport", "Driving License", "PAN"] },
+        "idProofNumber": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "occupation": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "moveInDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "checked_in", "checked_out", "rejected", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "pgId",
+        "pgName",
+        "roomId",
+        "roomNumber",
+        "monthlyRent",
+        "securityDeposit",
+        "guestUid",
+        "guestName",
+        "guestEmail",
+        "guestPhone",
+        "emergencyContact",
+        "idProofType",
+        "idProofNumber",
+        "occupation",
+        "moveInDate",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PgResident": {
+      "title": "PgResident",
+      "description": "Active or vacated PG resident record managed by the PG manager.",
+      "type": "object",
+      "properties": {
+        "pgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pgName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "bedLabel": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "bookingId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "guestUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "emergencyContact": { "type": "string", "minLength": 7, "maxLength": 80 },
+        "idProofType": { "type": "string", "enum": ["Aadhaar", "Passport", "Driving License", "PAN"] },
+        "idProofNumber": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "occupation": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "moveInDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "moveOutDate": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "monthlyRent": { "type": "number" },
+        "securityDeposit": { "type": "number" },
+        "depositPaid": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "notice", "vacated"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "pgId",
+        "pgName",
+        "roomId",
+        "roomNumber",
+        "bedLabel",
+        "bookingId",
+        "guestUid",
+        "fullName",
+        "email",
+        "phone",
+        "emergencyContact",
+        "idProofType",
+        "idProofNumber",
+        "occupation",
+        "moveInDate",
+        "moveOutDate",
+        "monthlyRent",
+        "securityDeposit",
+        "depositPaid",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RentInvoice": {
+      "title": "RentInvoice",
+      "description": "Month-wise rent invoice and payment ledger entry for a specific resident.",
+      "type": "object",
+      "properties": {
+        "billingMonth": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
+        "residentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "guestUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "residentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "residentPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "pgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pgName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "baseRent": { "type": "number" },
+        "extraCharges": { "type": "number" },
+        "totalDue": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "status": { "type": "string", "enum": ["unpaid", "partial", "paid"] },
+        "paymentMethod": { "type": "string", "enum": ["none", "upi", "cash", "bank_transfer", "card"] },
+        "transactionRef": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "dueDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "paidAt": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "billingMonth",
+        "residentId",
+        "guestUid",
+        "residentName",
+        "residentPhone",
+        "pgId",
+        "pgName",
+        "roomId",
+        "roomNumber",
+        "baseRent",
+        "extraCharges",
+        "totalDue",
+        "amountPaid",
+        "status",
+        "paymentMethod",
+        "transactionRef",
+        "dueDate",
+        "paidAt",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted PG Admin and Manager directory."
+    },
+    "/pgProperties/{pgId}": {
+      "schema": { "$ref": "#/entities/PgProperty" },
+      "description": "Paying Guest property listings."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/PgRoom" },
+      "description": "Rooms belonging to PG properties with capacity and rent details."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/PgBooking" },
+      "description": "Guest room booking requests with personal verification data."
+    },
+    "/residents/{residentId}": {
+      "schema": { "$ref": "#/entities/PgResident" },
+      "description": "Active and historical resident profiles assigned to PG rooms."
+    },
+    "/rentInvoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/RentInvoice" },
+      "description": "Month-wise rent ledger invoices keyed per resident and billingMonth."
+    }
+  }
+}
